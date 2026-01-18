@@ -15,7 +15,12 @@ func main() {
 	if err := db.Init(dbFile); err != nil {
 		log.Fatal(err)
 	}
+	defer func() {
+		if err := db.Close(); err != nil {
+			log.Printf("failed to close database: %v", err)
+		}
+	}()
 	if err := server.Run("web"); err != nil {
-		log.Fatal(err)
+		log.Panic(err)
 	}
 }

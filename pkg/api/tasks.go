@@ -15,7 +15,7 @@ func tasksHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	tasks, err := db.Tasks(50, r.FormValue("search"))
+	tasks, err := db.Tasks(db.DefaultTasksLimit, r.FormValue("search"))
 	if err != nil {
 		writeJSON(w, errorResponse{Error: err.Error()})
 		return

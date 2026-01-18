@@ -9,8 +9,9 @@ import (
 )
 
 const (
-	dateLayout       = "20060102"
-	searchDateLayout = "02.01.2006"
+	dateLayout        = "20060102"
+	searchDateLayout  = "02.01.2006"
+	DefaultTasksLimit = 50
 )
 
 type Task struct {
@@ -35,7 +36,7 @@ func AddTask(task *Task) (int64, error) {
 
 func Tasks(limit int, search string) ([]*Task, error) {
 	if limit <= 0 {
-		limit = 50
+		limit = DefaultTasksLimit
 	}
 
 	var (
@@ -49,20 +50,23 @@ func Tasks(limit int, search string) ([]*Task, error) {
 			`SELECT id, date, title, comment, repeat FROM scheduler ORDER BY date LIMIT ?`,
 			limit,
 		)
-	} else if date, ok := parseSearchDate(search); ok {
-		rows, err = DB.Query(
-			`SELECT id, date, title, comment, repeat FROM scheduler WHERE date = ? ORDER BY date LIMIT ?`,
-			date,
-			limit,
-		)
 	} else {
-		like := "%" + search + "%"
-		rows, err = DB.Query(
-			`SELECT id, date, title, comment, repeat FROM scheduler WHERE title LIKE ? OR comment LIKE ? ORDER BY date LIMIT ?`,
-			like,
-			like,
-			limit,
-		)
+		date, ok := parseSearchDate(search)
+		if ok {
+			rows, err = DB.Query(
+				`SELECT id, date, title, comment, repeat FROM scheduler WHERE date = ? ORDER BY date LIMIT ?`,
+				date,
+				limit,
+			)
+		} else {
+			like := "%" + search + "%"
+			rows, err = DB.Query(
+				`SELECT id, date, title, comment, repeat FROM scheduler WHERE title LIKE ? OR comment LIKE ? ORDER BY date LIMIT ?`,
+				like,
+				like,
+				limit,
+			)
+		}
 	}
 	if err != nil {
 		return nil, err
